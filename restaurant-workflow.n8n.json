@@ -1,0 +1,361 @@
+{
+  "name": "restaurant-workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8a7d1daf-f62f-419d-991c-4bebd7e13040",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e72cdd3-8ae6-438f-9fe2-9af0b1906733",
+              "name": "query",
+              "value": "restaurants in Bhubaneswar Odisha",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "224654bc-047f-4a90-91bf-3205b963ace4",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://places.googleapis.com/v1/places:searchText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Goog-Api-Key",
+              "value": "AIzaSyDDVV1IiAcyOtarvb1Cb7yWEz_EFHkf47M"
+            },
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "places.id,places.displayName"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"textQuery\": \"{{$json.query}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "c5629f08-969b-4ed1-a64b-99b420ee82a8",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "places",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "e3e35cd4-2e11-4c96-8acc-da560a0b88b3",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "url": "=https://places.googleapis.com/v1/places/{{$json.id}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Goog-Api-Key",
+              "value": "AIzaSyDDVV1IiAcyOtarvb1Cb7yWEz_EFHkf47M"
+            },
+            {
+              "name": "X-Goog-FieldMask",
+              "value": "displayName,nationalPhoneNumber"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        832,
+        0
+      ],
+      "id": "060a2baa-347f-43f5-bffa-f7cb03dff3ae",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_GROQ_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Analyze this business name and return ONLY ONE WORD category: Restaurant, Cafe, Bakery, FastFood, Event, Hotel, Bar, Shop, or Other. Business Name: {{$json.displayName.text}}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "5b9085a1-d1f4-4154-87a3-e4e03e2ea56a",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "674a181b-1d8f-4f96-8199-418fbae1fce6",
+              "name": "BusinessName",
+              "value": "={{$json.displayName.text}}",
+              "type": "string"
+            },
+            {
+              "id": "693e638a-1c93-4d6d-8fd8-f541ec6c86d3",
+              "name": "Phone",
+              "value": "={{$json.nationalPhoneNumber}}",
+              "type": "string"
+            },
+            {
+              "id": "d9187fb0-5864-46c3-83e7-9f3490afd162",
+              "name": "Category",
+              "value": "={{$json.response}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "fde31556-caa0-4f3f-ad28-161f42446b09",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1456,
+        0
+      ],
+      "id": "1032fd5b-25da-4985-8180-78aa9545d8fa",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "312a2dab-6622-40bb-a24a-e47edd50bcf0",
+              "name": "Business Name",
+              "value": "={{$json.displayName.text}}",
+              "type": "string"
+            },
+            {
+              "id": "589452e1-f9df-43c3-b8d3-33f57e7cd100",
+              "name": "Phone",
+              "value": "={{$json.nationalPhoneNumber}}",
+              "type": "string"
+            },
+            {
+              "id": "734a85cd-54a9-4538-8a0b-546aa5a5b1d4",
+              "name": "AI Analysis",
+              "value": "={{$json.choices[0].message.content}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1664,
+        0
+      ],
+      "id": "47231ab2-5079-4afd-b57e-ee06d3babfb5",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "options": {
+          "fileName": "Restaurant1.CSV"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1872,
+        0
+      ],
+      "id": "af61f13e-a644-48be-9f85-419612b203e1",
+      "name": "Convert to File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        []
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0e3562f2-1055-43fe-8b9b-4460c7bdfe85",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2bc4f9375e9b1cafc1f9f4aeb5370653fb0918281de8b7725e593b631460c492"
+  },
+  "nodeGroups": [],
+  "id": "MS6XvJq0t0OmRB6g",
+  "tags": []
+}
